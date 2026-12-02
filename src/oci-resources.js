@@ -43,7 +43,18 @@ export async function resolveImage(clients, compartmentId, shape, osName, osVers
       image.lifecycleState === "AVAILABLE",
   );
 
-  const chosen = preferred[0] ?? res.json[0];
+  // Fall back to any AVAILABLE image rather than the newest one, which may
+  // be CREATING or SUPERSEDED -- launching with such an image always fails.
+  const chosen =
+    preferred[0] ?? res.json.find((image) => image.lifecycleState === "AVAILABLE");
+
+  if (!chosen) {
+    throw new Error(
+      `No AVAILABLE image found for ${osName} ${osVersion} on ${shape}. ` +
+        `Set OCI_IMAGE_ID explicitly to override discovery.`,
+    );
+  }
+
   return chosen.id;
 }
 

@@ -72,12 +72,18 @@ function parseSizes(spec) {
  * remaining sizes share the rest. With the default "2:12,1:6" the fallback
  * runs roughly one invocation in three.
  */
-function pickSize(sizes, now) {
+export function pickSize(sizes, now) {
   if (sizes.length === 1) return sizes[0];
 
   const slots = sizes.length + 1;
-  const slot = Math.floor(now.getUTCMinutes()) % slots;
-  return slot === 0 ? sizes[1] : sizes[0];
+  const minutes = now.getUTCMinutes();
+  const slot = minutes % slots;
+  if (slot !== 0) return sizes[0];
+
+  // Rotate through the fallbacks so every configured size gets its share
+  // of the non-primary slots instead of only sizes[1] ever running.
+  const fallbackIndex = 1 + (Math.floor(minutes / slots) % (sizes.length - 1));
+  return sizes[fallbackIndex];
 }
 
 function buildClients(env, region) {

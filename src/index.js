@@ -54,7 +54,12 @@ function parseSizes(spec) {
     .filter(Boolean)
     .map((part) => {
       const [ocpus, memory] = part.split(":").map(Number);
-      if (!Number.isFinite(ocpus) || !Number.isFinite(memory)) {
+      if (
+        !Number.isFinite(ocpus) ||
+        !Number.isFinite(memory) ||
+        ocpus <= 0 ||
+        memory <= 0
+      ) {
         throw new Error(`Invalid size "${part}" in OCI_SIZES (expected OCPU:GB, e.g. 2:12)`);
       }
       return { ocpus, memory };
@@ -122,6 +127,14 @@ function validate(env) {
       "SSH_PUBLIC_KEY must be a public key starting with 'ssh-'. " +
         "This looks like a private key, which must never be uploaded.",
     );
+  }
+
+  // BOOT_VOLUME_GB feeds Number(...) straight into the launch body: a
+  // non-numeric value becomes NaN, which JSON.stringify turns into null,
+  // and OCI answers with an opaque 400. Fail fast with a clear message.
+  const bootVolumeGb = Number(env.BOOT_VOLUME_GB || 50);
+  if (!Number.isInteger(bootVolumeGb) || bootVolumeGb < 50) {
+    throw new Error("BOOT_VOLUME_GB must be an integer of at least 50");
   }
 }
 

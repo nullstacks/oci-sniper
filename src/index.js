@@ -228,7 +228,9 @@ export async function run(env, options = {}) {
     log(`Launch accepted: ${label} in ${availabilityDomain}.`);
 
     const publicIp = await findPublicIp(clients, compartmentId, instance.id);
-    const isPrimary = size === sizes[0];
+    // Compare by value: a forced size (?size=2x12) is a fresh object, so
+    // reference equality is false even when it names the primary size.
+    const isPrimary = size.ocpus === sizes[0].ocpus && size.memory === sizes[0].memory;
 
     await notify(
       env,
